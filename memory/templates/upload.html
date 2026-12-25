@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Upload - Knowledge Base{% endblock %}
+
+{% block content %}
+<h1>Upload Files to Knowledge Base</h1>
+
+<div class="card">
+    <form id="uploadForm" enctype="multipart/form-data">
+        <div class="form-group">
+            <label for="kb_type">Target Knowledge Base</label>
+            <select id="kb_type" name="kb_type" required>
+                <option value="common">Common</option>
+                {% for project in projects %}
+                <option value="{{ project }}">{{ project }}</option>
+                {% endfor %}
+                <option value="new">Create New Project...</option>
+            </select>
+        </div>
+        
+        <div class="form-group" id="newProjectGroup" style="display: none;">
+            <label for="new_project">New Project Name</label>
+            <input type="text" id="new_project" name="new_project" placeholder="Enter project name">
+        </div>
+        
+        <div class="form-group">
+            <label>Select Files</label>
+            <div class="upload-area" id="uploadArea">
+                <p>Drag and drop Markdown files here or click to select</p>
+                <input type="file" id="fileInput" name="files" multiple accept=".md,.markdown" style="display: none;">
+            </div>
+        </div>
+        
+        <div id="fileList" class="file-list"></div>
+        
+        <button type="submit" class="btn" id="uploadBtn" disabled>Upload Files</button>
+    </form>
+</div>
+
+<div id="uploadProgress" style="display: none; margin-top: 2rem;">
+    <h3>Upload Progress</h3>
+    <div class="card">
+        <div id="progressMessage"></div>
+    </div>
+</div>
+
+<script>
+const fileInput = document.getElementById('fileInput');
+const uploadArea = document.getElementById('uploadArea');
+const fileList = document.getElementById('fileList');
+const uploadBtn = document.getElementById('uploadBtn');
+const kbTypeSelect = document.getElementById('kb_type');
+const newProjectGroup = document.getElementById('newProjectGroup');
+const uploadForm = document.getElementById('uploadForm');
+
+let selectedFiles = [];
+
+// Show/hide new project input
+kbTypeSelect.addEventListener('change', function() {
+    if (this.value === 'new') {
+        newProjectGroup.style.display = 'block';
+    } else {
+        newProjectGroup.style.display = 'none';
+    }
+});
+
+// Handle click on upload area
+uploadArea.addEventListener('click', () => fileInput.click());
+
+// Handle drag and drop
+uploadArea.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadArea.style.borderColor = '#667eea';
+});
+
+uploadArea.addEventListener('dragleave', () => {
+    uploadArea.style.borderColor = '#cbd5e0';
+});
+
+uploadArea.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadArea.style.borderColor = '#cbd5e0';
+    handleFiles(e.dataTransfer.files);
+});
+
+// Handle file selection
+fileInput.addEventListener('change', (e) => {
+    handleFiles(e.target.files);
+});
+
+function handleFiles(files) {
+    selectedFiles = Array.from(files).filter(file => 
+        file.name.endsWith('.md') || file.name.endsWith('.markdown')
+    );
+    
+    displayFiles();
+}
+
+function displayFiles() {
+    fileList.innerHTML = '';
+    
+    if (selectedFiles.length === 0) {
+        uploadBtn.disabled = true;
+        return;
+    }
+    
+    uploadBtn.disabled = false;
+    
+    selectedFiles.forEach((file, index) => {
+        const fileItem = document.createElement('div');
+        fileItem.className = 'file-item';
+        fileItem.innerHTML = `
+            <span>${file.name} (${(file.size / 1024).toFixed(2)} KB)</span>
+            <button type="button" onclick="removeFile(${index})" class="btn btn-danger">Remove</button>
+        `;
+        fileList.appendChild(fileItem);
+    });
+}
+
+function removeFile(index) {
+    selectedFiles.splice(index, 1);
+    displayFiles();
+}
+
+// Handle form submission
+uploadForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    if (selectedFiles.length === 0) {
+        alert('Please select files to upload');
+        return;
+    }
+    
+    let kbType = kbTypeSelect.value;
+    if (kbType === 'new') {
+        const newProjectName = document.getElementById('new_project').value.trim();
+        if (!newProjectName) {
+            alert('Please enter a project name');
+            return;
+        }
+        kbType = newProjectName;
+    }
+    
+    // Prepare form data
+    const formData = new FormData();
+    selectedFiles.forEach(file => {
+        formData.append('file', file);
+    });
+    
+    // Show progress
+    document.getElementById('uploadProgress').style.display = 'block';
+    document.getElementById('progressMessage').innerHTML = 'Uploading files...';
+    uploadBtn.disabled = true;
+    
+    try {
+        const response = await fetch(`/api/upload/${kbType}`, {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            document.getElementById('progressMessage').innerHTML = `
+                <p style="color: green;">✓ ${data.message}</p>
+                <p>Files uploaded: ${data.files_saved.join(', ')}</p>
+            `;
+            
+            // Clear selected files
+            selectedFiles = [];
+            displayFiles();
+            fileInput.value = '';
+            
+            // Reload projects if new project was created
+            if (kbTypeSelect.value === 'new') {
+                setTimeout(() => location.reload(), 2000);
+            }
+        } else {
+            document.getElementById('progressMessage').innerHTML = `
+                <p style="color: red;">✗ Upload failed: ${data.error}</p>
+            `;
+        }
+    } catch (error) {
+        document.getElementById('progressMessage').innerHTML = `
+            <p style="color: red;">✗ Error: ${error}</p>
+        `;
+    } finally {
+        uploadBtn.disabled = false;
+    }
+});
+
+// Check for pre-selected kb_type from URL
+const urlParams = new URLSearchParams(window.location.search);
+const preselectedKb = urlParams.get('kb_type');
+if (preselectedKb) {
+    kbTypeSelect.value = preselectedKb;
+}
+</script>
+{% endblock %}

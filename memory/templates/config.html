@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Configuration - Knowledge Base{% endblock %}
+
+{% block content %}
+<h1>System Configuration</h1>
+
+<div class="card">
+    <p><strong>Warning:</strong> Modifying the configuration requires a system restart to take effect.</p>
+</div>
+
+<div class="card">
+    <form id="configForm">
+        <div class="form-group">
+            <label for="configContent">Configuration (YAML)</label>
+            <textarea id="configContent" name="configContent" rows="30" style="font-family: monospace;">{{ config }}</textarea>
+        </div>
+        
+        <button type="submit" class="btn">Save Configuration</button>
+        <button type="button" class="btn" onclick="resetConfig()">Reset</button>
+        <button type="button" class="btn" onclick="validateYaml()">Validate YAML</button>
+    </form>
+</div>
+
+<div id="message" style="margin-top: 1rem;"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<script>
+const originalConfig = document.getElementById('configContent').value;
+
+document.getElementById('configForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const configContent = document.getElementById('configContent').value;
+    
+    // Validate YAML first
+    try {
+        jsyaml.load(configContent);
+    } catch (error) {
+        showMessage('Invalid YAML: ' + error.message, 'error');
+        return;
+    }
+    
+    if (!confirm('Are you sure you want to update the configuration? The system will need to be restarted.')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/config', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({config: configContent})
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showMessage(data.message, 'success');
+        } else {
+            showMessage('Error: ' + data.error, 'error');
+        }
+    } catch (error) {
+        showMessage('Error: ' + error, 'error');
+    }
+});
+
+function resetConfig() {
+    if (confirm('Reset to original configuration?')) {
+        document.getElementById('configContent').value = originalConfig;
+        showMessage('Configuration reset to original', 'info');
+    }
+}
+
+function validateYaml() {
+    const configContent = document.getElementById('configContent').value;
+    
+    try {
+        const parsed = jsyaml.load(configContent);
+        showMessage('Valid YAML configuration', 'success');
+        
+        // Show parsed structure
+        console.log('Parsed configuration:', parsed);
+    } catch (error) {
+        showMessage('Invalid YAML: ' + error.message, 'error');
+    }
+}
+
+function showMessage(message, type) {
+    const messageDiv = document.getElementById('message');
+    
+    let className = 'card';
+    let prefix = '';
+    
+    switch(type) {
+        case 'success':
+            className = 'flash success';
+            prefix = '✓ ';
+            break;
+        case 'error':
+            className = 'flash error';
+            prefix = '✗ ';
+            break;
+        case 'info':
+            className = 'card';
+            prefix = 'ℹ ';
+            break;
+    }
+    
+    messageDiv.innerHTML = `<div class="${className}">${prefix}${message}</div>`;
+}
+</script>
+{% endblock %}

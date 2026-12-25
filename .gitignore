@@ -1,0 +1,40 @@
+# macOS / editor noise
+.DS_Store
+*.swp
+*.swo
+
+# Local run outputs
+runs/
+.vecho/
+scaner/runs/
+scaner/.vecho/
+judge/runs/
+judge/.vecho/
+
+# Go build/test artifacts
+/vecho
+/vecho-scan
+scaner/vecho
+scaner/vecho-scan
+*.test
+coverage.out
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local environment and secrets
+.env
+.env.*
+*.local
+config.yaml
+
+# Memory runtime data
+memory/kb/
+memory/kb_tmp/
+memory/analysis_outputs/
+memory/**/*.index
+memory/**/*.sqlite
+memory/**/*.db

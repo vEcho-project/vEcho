@@ -1,0 +1,538 @@
+{% extends "base.html" %}
+
+{% block title %}New File - {{ kb_type }} - Knowledge Base{% endblock %}
+
+{% block extra_css %}
+<style>
+    .new-file-container {
+        background: white;
+        border-radius: 8px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .file-header {
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    
+    .file-form {
+        margin-bottom: 1rem;
+    }
+    
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+    
+    .form-group {
+        margin-bottom: 0;
+    }
+    
+    .type-selector {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+    
+    .type-option {
+        flex: 1;
+        padding: 1rem;
+        border: 2px solid #cbd5e0;
+        border-radius: 8px;
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.2s;
+    }
+    
+    .type-option:hover {
+        border-color: #667eea;
+        background: #f7fafc;
+    }
+    
+    .type-option.selected {
+        border-color: #667eea;
+        background: #edf0ff;
+    }
+    
+    .type-option h4 {
+        margin-bottom: 0.5rem;
+        color: #2d3748;
+    }
+    
+    .type-option p {
+        font-size: 0.9rem;
+        color: #718096;
+        margin: 0;
+    }
+    
+    .editor-wrapper {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        height: 500px;
+    }
+    
+    .editor-pane {
+        border: 1px solid #cbd5e0;
+        border-radius: 5px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .pane-header {
+        background: #f7fafc;
+        padding: 0.5rem 1rem;
+        border-bottom: 1px solid #cbd5e0;
+        font-weight: 500;
+        color: #4a5568;
+    }
+    
+    .editor-textarea {
+        flex: 1;
+        width: 100%;
+        padding: 1rem;
+        border: none;
+        font-family: 'Courier New', monospace;
+        font-size: 14px;
+        resize: none;
+        outline: none;
+    }
+    
+    .preview-content {
+        flex: 1;
+        padding: 1rem;
+        overflow-y: auto;
+        background: white;
+    }
+    
+    .form-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: flex-end;
+        margin-top: 1.5rem;
+    }
+    
+    .btn-create {
+        background: #48bb78 !important;
+    }
+    
+    .btn-create:hover {
+        background: #38a169 !important;
+    }
+    
+    .template-info {
+        background: #f7fafc;
+        padding: 1rem;
+        border-radius: 5px;
+        margin-bottom: 1rem;
+        font-size: 0.9rem;
+        color: #718096;
+    }
+    
+    .template-info strong {
+        color: #4a5568;
+    }
+    
+    /* Markdown preview styles */
+    .preview-content h1, .preview-content h2, .preview-content h3 {
+        margin-top: 1.5rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .preview-content p {
+        margin-bottom: 1rem;
+        line-height: 1.6;
+    }
+    
+    .preview-content pre {
+        background: #2d3748;
+        color: #e2e8f0;
+        padding: 1rem;
+        border-radius: 5px;
+        overflow-x: auto;
+        margin-bottom: 1rem;
+    }
+    
+    .preview-content code {
+        background: #edf2f7;
+        padding: 0.2rem 0.4rem;
+        border-radius: 3px;
+        font-family: 'Courier New', monospace;
+    }
+    
+    .preview-content pre code {
+        background: none;
+        padding: 0;
+    }
+    
+    @media (max-width: 768px) {
+        .form-row {
+            grid-template-columns: 1fr;
+        }
+        
+        .editor-wrapper {
+            grid-template-columns: 1fr;
+            height: auto;
+        }
+        
+        .editor-pane {
+            height: 300px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1>Create New File</h1>
+
+<div class="new-file-container">
+    <div class="file-header">
+        <h2>📁 {{ kb_type }} Knowledge Base</h2>
+    </div>
+    
+    <div class="file-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="filename">Filename (without .md extension):</label>
+                <input type="text" id="filename" placeholder="e.g., api_documentation" required>
+            </div>
+            <div class="form-group">
+                <label>File Type:</label>
+                <div style="margin-top: 0.5rem;">
+                    <span id="selectedType" style="font-weight: bold;">{{ file_type|title }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="template-info">
+            <strong>Template Type:</strong> Choose a template below or start with the selected type
+        </div>
+        
+        <div class="type-selector">
+            <div class="type-option {% if file_type == 'general' %}selected{% endif %}" 
+                 onclick="selectType('general')" data-type="general">
+                <h4>📚 General</h4>
+                <p>Documentation, guides, references</p>
+            </div>
+            <div class="type-option {% if file_type == 'sanitizer' %}selected{% endif %}" 
+                 onclick="selectType('sanitizer')" data-type="sanitizer">
+                <h4>🛡️ Sanitizer</h4>
+                <p>Security filters, input validation</p>
+            </div>
+            <div class="type-option {% if file_type == 'predefined' %}selected{% endif %}" 
+                 onclick="selectType('predefined')" data-type="predefined">
+                <h4>📋 Predefined</h4>
+                <p>Templates, patterns, snippets</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="editor-wrapper">
+        <div class="editor-pane">
+            <div class="pane-header">📝 Editor</div>
+            <textarea 
+                id="editor" 
+                class="editor-textarea"
+                placeholder="Enter markdown content..."
+                onkeyup="updatePreview()"
+            >{{ template }}</textarea>
+        </div>
+        
+        <div class="editor-pane">
+            <div class="pane-header">👁️ Live Preview</div>
+            <div id="preview" class="preview-content"></div>
+        </div>
+    </div>
+    
+    <div class="form-actions">
+        <button onclick="createFile()" class="btn btn-create">✨ Create File</button>
+        <a href="{{ url_for('knowledge_files', kb_type=kb_type) }}" class="btn">Cancel</a>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script>
+let currentType = '{{ file_type }}';
+
+// Templates for different file types
+const templates = {
+    'general': `---
+title: New Knowledge
+type: general
+date: {{ '${new Date().toISOString().split("T")[0]}' }}
+tags: []
+---
+
+# New Knowledge
+
+## Overview
+
+Describe the knowledge here...
+
+## Details
+
+### Section 1
+
+Content...
+
+### Section 2
+
+Content...
+
+## References
+
+- Reference 1
+- Reference 2`,
+    
+    'sanitizer': `---
+title: New Sanitizer
+type: sanitizer
+date: {{ '${new Date().toISOString().split("T")[0]}' }}
+tags: [security, sanitizer]
+---
+
+# New Sanitizer
+
+## Purpose
+
+Describe what this sanitizer does...
+
+## Implementation
+
+\`\`\`python
+def sanitize_input(input_data):
+    # Sanitization logic here
+    return sanitized_data
+\`\`\`
+
+## Usage
+
+\`\`\`python
+# Example usage
+clean_data = sanitize_input(user_input)
+\`\`\`
+
+## Test Cases
+
+- Test case 1: ...
+- Test case 2: ...`,
+    
+    'predefined': `---
+title: New Template
+type: predefined
+date: {{ '${new Date().toISOString().split("T")[0]}' }}
+tags: [template]
+---
+
+# New Template
+
+## Description
+
+What this template is for...
+
+## Template
+
+\`\`\`
+[Template content here]
+\`\`\`
+
+## Variables
+
+- \`{{var1}}\`: Description
+- \`{{var2}}\`: Description
+
+## Examples
+
+### Example 1
+
+...
+
+### Example 2
+
+...`
+};
+
+// Initialize preview
+updatePreview();
+
+function updatePreview() {
+    const content = document.getElementById('editor').value;
+    const preview = document.getElementById('preview');
+    
+    // Use marked.js for markdown rendering
+    if (typeof marked !== 'undefined') {
+        preview.innerHTML = marked.parse(content);
+    } else {
+        // Fallback to basic rendering
+        preview.innerHTML = content.replace(/\n/g, '<br>');
+    }
+}
+
+function selectType(type) {
+    currentType = type;
+    
+    // Update UI
+    document.querySelectorAll('.type-option').forEach(option => {
+        option.classList.remove('selected');
+    });
+    document.querySelector(`[data-type="${type}"]`).classList.add('selected');
+    document.getElementById('selectedType').textContent = type.charAt(0).toUpperCase() + type.slice(1);
+    
+    // Update template
+    if (confirm('Change to ' + type + ' template? This will replace current content.')) {
+        document.getElementById('editor').value = templates[type];
+        updatePreview();
+    }
+}
+
+function createFile() {
+    const filename = document.getElementById('filename').value.trim();
+    const content = document.getElementById('editor').value;
+    
+    if (!filename) {
+        alert('Please enter a filename');
+        return;
+    }
+    
+    // Validate filename
+    if (!/^[a-zA-Z0-9_-]+$/.test(filename)) {
+        alert('Filename can only contain letters, numbers, underscore and hyphen');
+        return;
+    }
+    
+    const createBtn = document.querySelector('.btn-create');
+    const originalText = createBtn.textContent;
+    createBtn.textContent = 'Creating...';
+    createBtn.disabled = true;
+    
+    fetch(`/api/file/{{ kb_type }}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            filename: filename,
+            content: content,
+            type: currentType
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('File created successfully!');
+            // Redirect to the new file
+            window.location.href = `/file/{{ kb_type }}/${data.filepath}`;
+        } else {
+            alert('Error: ' + data.error);
+            createBtn.textContent = originalText;
+            createBtn.disabled = false;
+        }
+    })
+    .catch(error => {
+        alert('Error creating file: ' + error);
+        createBtn.textContent = originalText;
+        createBtn.disabled = false;
+    });
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+    // Ctrl+Enter to create
+    if (e.ctrlKey && e.key === 'Enter') {
+        e.preventDefault();
+        createFile();
+    }
+    
+    // Handle Tab key in textarea
+    if (e.key === 'Tab' && document.activeElement.id === 'editor') {
+        e.preventDefault();
+        const textarea = document.getElementById('editor');
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        
+        textarea.value = textarea.value.substring(0, start) +
+            '    ' + textarea.value.substring(end);
+        
+        textarea.selectionStart = textarea.selectionEnd = start + 4;
+        updatePreview();
+    }
+});
+
+// Editor enhancements
+document.getElementById('editor').addEventListener('keydown', function(e) {
+    const textarea = e.target;
+    
+    // Ctrl+B for bold
+    if (e.ctrlKey && e.key === 'b') {
+        e.preventDefault();
+        wrapSelection(textarea, '**', '**');
+    }
+    
+    // Ctrl+I for italic
+    if (e.ctrlKey && e.key === 'i') {
+        e.preventDefault();
+        wrapSelection(textarea, '*', '*');
+    }
+});
+
+function wrapSelection(textarea, before, after) {
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = textarea.value.substring(start, end);
+    
+    const replacement = before + selectedText + after;
+    
+    textarea.value = textarea.value.substring(0, start) +
+        replacement + textarea.value.substring(end);
+    
+    // Set cursor position
+    if (selectedText) {
+        textarea.selectionStart = start;
+        textarea.selectionEnd = start + replacement.length;
+    } else {
+        textarea.selectionStart = textarea.selectionEnd = start + before.length;
+    }
+    
+    textarea.focus();
+    updatePreview();
+}
+
+// Auto-save draft
+setInterval(() => {
+    const content = document.getElementById('editor').value;
+    const filename = document.getElementById('filename').value;
+    
+    if (content || filename) {
+        localStorage.setItem('new_file_draft', JSON.stringify({
+            filename: filename,
+            content: content,
+            type: currentType,
+            kb_type: '{{ kb_type }}'
+        }));
+    }
+}, 10000);
+
+// Restore draft if available
+window.addEventListener('load', () => {
+    const draft = localStorage.getItem('new_file_draft');
+    if (draft) {
+        const data = JSON.parse(draft);
+        if (data.kb_type === '{{ kb_type }}') {
+            if (confirm('A draft was found. Do you want to restore it?')) {
+                document.getElementById('filename').value = data.filename || '';
+                document.getElementById('editor').value = data.content || '';
+                selectType(data.type || 'general');
+                updatePreview();
+            } else {
+                localStorage.removeItem('new_file_draft');
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

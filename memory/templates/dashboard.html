@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Knowledge Base{% endblock %}
+
+{% block content %}
+<h1>Knowledge Base Dashboard</h1>
+
+<div class="card">
+    <h3>System Overview</h3>
+    <div style="margin-top: 1rem;">
+        <div class="stat">
+            <div class="stat-value">{{ stats.total_files }}</div>
+            <div class="stat-label">Total Files</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ stats.total_projects + 1 }}</div>
+            <div class="stat-label">Knowledge Bases</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ "%.2f"|format(stats.total_size / 1024 / 1024) }} MB</div>
+            <div class="stat-label">Total Size</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ "Active" if status.engine == "running" else "Inactive" }}</div>
+            <div class="stat-label">RAG Engine</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h3>Index Status</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Knowledge Base</th>
+                <th>Indexed Documents</th>
+                <th>Files</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Common</td>
+                <td>{{ status.indices.get('common', {}).get('documents', 0) }}</td>
+                <td>{{ stats.common_files }}</td>
+                <td>
+                    <button class="btn" onclick="refreshIndex('common')">Refresh</button>
+                    <button class="btn btn-danger" onclick="rebuildIndex('common')">Rebuild</button>
+                </td>
+            </tr>
+            {% for project, project_stats in stats.projects.items() %}
+            <tr>
+                <td>{{ project }}</td>
+                <td>{{ status.indices.get(project, {}).get('documents', 0) }}</td>
+                <td>{{ project_stats.files }}</td>
+                <td>
+                    <button class="btn" onclick="refreshIndex('{{ project }}')">Refresh</button>
+                    <button class="btn btn-danger" onclick="rebuildIndex('{{ project }}')">Rebuild</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h3>Configuration</h3>
+    <table>
+        <tr>
+            <td><strong>LLM Enabled:</strong></td>
+            <td>{{ "Yes" if status.llm_enabled else "No" }}</td>
+        </tr>
+        <tr>
+            <td><strong>Vector Store:</strong></td>
+            <td>ChromaDB</td>
+        </tr>
+        <tr>
+            <td><strong>Embedding Model:</strong></td>
+            <td>text-embedding-ada-002</td>
+        </tr>
+    </table>
+</div>
+
+<script>
+function refreshIndex(kbType) {
+    fetch('/api/index/refresh', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({kb_type: kbType, force: false})
+    })
+    .then(response => response.json())
+    .then(data => {
+        alert(data.message);
+        location.reload();
+    })
+    .catch(error => alert('Error: ' + error));
+}
+
+function rebuildIndex(kbType) {
+    if (confirm('Are you sure you want to rebuild the index? This may take some time.')) {
+        fetch('/api/index/refresh', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({kb_type: kbType, force: true})
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert(data.message);
+            location.reload();
+        })
+        .catch(error => alert('Error: ' + error));
+    }
+}
+</script>
+{% endblock %}

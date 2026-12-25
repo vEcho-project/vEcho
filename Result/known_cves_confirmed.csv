@@ -1,0 +1,25 @@
+project_id,project_slug,version,cve_id,cwe_id,cwe_name,sources,verified_source_url
+10,apache__jspwiki_CVE-2019-0225_2.11.0.M2,2.11.0.M2,CVE-2021-44140,CWE-276,Incorrect Default Permissions,NIST,https://nvd.nist.gov/vuln/detail/CVE-2021-44140
+18,kubernetes-client__java_CVE-2020-8570_client-java-parent-9.0.1,client-java-parent-9.0.1,CVE-2021-25738,CWE-502 | CWE-20,Deserialization of Untrusted Data | Improper Input Validation,NIST | Kubernetes,https://nvd.nist.gov/vuln/detail/CVE-2021-25738
+42,apache__uima-uimaj_CVE-2022-32287_3.3.0,3.3.0,CVE-2023-39913,CWE-502 | CWE-20,Deserialization of Untrusted Data | Improper Input Validation,NIST | Apache Software Foundation,https://nvd.nist.gov/vuln/detail/CVE-2023-39913
+46,hapifhir__org.hl7.fhir.core_CVE-2023-28465_5.6.105,5.6.105,CVE-2024-51132,CWE-611,Improper Restriction of XML External Entity Reference,CISA-ADP,https://nvd.nist.gov/vuln/detail/CVE-2024-51132 | https://github.com/hapifhir/org.hl7.fhir.core
+56,x-stream__xstream_CVE-2013-7285_1.4.6,1.4.6,CVE-2016-3674,CWE-200,Exposure of Sensitive Information to an Unauthorized Actor,NIST,https://nvd.nist.gov/vuln/detail/CVE-2016-3674
+58,x-stream__xstream_CVE-2021-21345_1.4.15,1.4.15,CVE-2021-39149,CWE-502 | CWE-434,Deserialization of Untrusted Data | Unrestricted Upload of File with Dangerous Type,"NIST | GitHub, Inc.",https://nvd.nist.gov/vuln/detail/CVE-2021-39149
+61,jenkinsci__workflow-cps-global-lib-plugin_CVE-2022-25174_544.vff04fa68714d,544.vff04fa68714d,CVE-2022-25178,CWE-22,Path Traversal,NIST,https://nvd.nist.gov/vuln/detail/CVE-2022-25178
+61,jenkinsci__workflow-cps-global-lib-plugin_CVE-2022-25174_544.vff04fa68714d,544.vff04fa68714d,CVE-2022-25182,CWE-179,Incorrect Behavior Order: Early Validation,NIST,https://nvd.nist.gov/vuln/detail/CVE-2022-25182
+62,jenkinsci__workflow-multibranch-plugin_CVE-2022-25175_706.vd43c65dec013,706.vd43c65dec013,CVE-2022-25179,CWE-59,Link Following,NIST,https://nvd.nist.gov/vuln/detail/CVE-2022-25179
+63,apache__activemq_CVE-2014-3576_5.10.1,5.10.1,CVE-2015-1830,CWE-22,Path Traversal,NIST,https://nvd.nist.gov/vuln/detail/CVE-2015-1830
+63,apache__activemq_CVE-2014-3576_5.10.1,5.10.1,CVE-2015-5254,CWE-20,Improper Input Validation,NIST,https://nvd.nist.gov/vuln/detail/CVE-2015-5254
+66,jenkinsci__perfecto-plugin_CVE-2020-2261_1.17,1.17,CVE-2020-2260,CWE-862,Missing Authorization,NIST,https://nvd.nist.gov/vuln/detail/CVE-2020-2260
+75,hibernate__hibernate-validator_CVE-2019-10219_6.0.17.Final,6.0.17.Final,CVE-2025-35036,CWE-94,Code Injection,Cybersecurity and Infrastructure Security Agency (CISA) U.S. Civilian Government,https://nvd.nist.gov/vuln/detail/CVE-2025-35036
+77,xuxueli__xxl-job_CVE-2020-29204_2.2.0,2.2.0,CVE-2025-7789,CWE-326 | CWE-916,Inadequate Encryption Strength | Use of Password Hash With Insufficient Computational Effort,NIST | VulDB,https://nvd.nist.gov/vuln/detail/CVE-2025-7789
+81,nahsra__antisamy_CVE-2022-28367_1.6.5,1.6.5,CVE-2024-23635,CWE-79,Cross-site Scripting,"NIST | GitHub, Inc.",https://nvd.nist.gov/vuln/detail/CVE-2024-23635
+84,rhuss__jolokia_CVE-2018-1000129_1.4.0,1.4.0,CVE-2018-10899,CWE-352 | CWE-20,Cross-Site Request Forgery (CSRF) | Improper Input Validation,"NIST | Red Hat, Inc.",https://nvd.nist.gov/vuln/detail/CVE-2018-10899
+85,keycloak__keycloak_CVE-2014-3656_1.0.5.Final,1.0.5.Final,CVE-2021-3856,CWE-22 | CWE-552,Path Traversal | Files or Directories Accessible to External Parties,"NIST | Red Hat, Inc.",https://nvd.nist.gov/vuln/detail/CVE-2021-3856
+87,apache__sling-org-apache-sling-xss_CVE-2016-5394_1.0.8,1.0.8,CVE-2016-6798,CWE-611,Improper Restriction of XML External Entity Reference,NIST,https://nvd.nist.gov/vuln/detail/CVE-2016-6798
+101,apache__activemq_CVE-2019-0222_5.15.8,5.15.8,CVE-2023-46604,CWE-502,Deserialization of Untrusted Data,Apache Software Foundation,https://nvd.nist.gov/vuln/detail/CVE-2023-46604
+104,apache__activemq_CVE-2020-11998_5.15.12,5.15.12,CVE-2020-13947,CWE-79,Cross-site Scripting,NIST,https://nvd.nist.gov/vuln/detail/CVE-2020-13947
+105,spring-projects__spring-framework_CVE-2022-22965_5.2.19.RELEASE,5.2.19.RELEASE,CVE-2016-1000027,CWE-502,Deserialization of Untrusted Data,NIST,https://nvd.nist.gov/vuln/detail/CVE-2016-1000027
+107,apache__dubbo_CVE-2021-30180_2.7.9,2.7.9,CVE-2021-30179,CWE-502,Deserialization of Untrusted Data,NIST,https://nvd.nist.gov/vuln/detail/CVE-2021-30179
+108,apache__incubator-dubbo_CVE-2021-30181_2.6.8,2.6.8,CVE-2021-30179,CWE-502,Deserialization of Untrusted Data,NIST,https://nvd.nist.gov/vuln/detail/CVE-2021-30179
+108,apache__incubator-dubbo_CVE-2021-30181_2.6.8,2.6.8,CVE-2021-32824,CWE-502,Deserialization of Untrusted Data,"GitHub, Inc.",https://nvd.nist.gov/vuln/detail/CVE-2021-32824

@@ -1,0 +1,389 @@
+{% extends "base.html" %}
+
+{% block title %}Edit: {{ file_path }} - {{ kb_type }} - Knowledge Base{% endblock %}
+
+{% block extra_css %}
+<style>
+    .editor-container {
+        background: white;
+        border-radius: 8px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .editor-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    
+    .editor-actions {
+        display: flex;
+        gap: 0.5rem;
+    }
+    
+    .editor-wrapper {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        height: 600px;
+    }
+    
+    .editor-pane {
+        border: 1px solid #cbd5e0;
+        border-radius: 5px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .pane-header {
+        background: #f7fafc;
+        padding: 0.5rem 1rem;
+        border-bottom: 1px solid #cbd5e0;
+        font-weight: 500;
+        color: #4a5568;
+    }
+    
+    .editor-textarea {
+        flex: 1;
+        width: 100%;
+        padding: 1rem;
+        border: none;
+        font-family: 'Courier New', monospace;
+        font-size: 14px;
+        resize: none;
+        outline: none;
+    }
+    
+    .preview-content {
+        flex: 1;
+        padding: 1rem;
+        overflow-y: auto;
+        background: white;
+    }
+    
+    .save-indicator {
+        display: none;
+        color: #48bb78;
+        font-size: 0.9rem;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .save-indicator.show {
+        display: flex;
+    }
+    
+    .btn-save {
+        background: #48bb78 !important;
+    }
+    
+    .btn-save:hover {
+        background: #38a169 !important;
+    }
+    
+    .keyboard-shortcuts {
+        margin-top: 1rem;
+        padding: 1rem;
+        background: #f7fafc;
+        border-radius: 5px;
+        font-size: 0.9rem;
+        color: #718096;
+    }
+    
+    .keyboard-shortcuts h4 {
+        margin-bottom: 0.5rem;
+        color: #4a5568;
+    }
+    
+    .shortcut {
+        display: inline-block;
+        margin-right: 1.5rem;
+    }
+    
+    .shortcut kbd {
+        background: white;
+        border: 1px solid #cbd5e0;
+        padding: 0.2rem 0.4rem;
+        border-radius: 3px;
+        font-family: monospace;
+    }
+    
+    /* Markdown preview styles */
+    .preview-content h1, .preview-content h2, .preview-content h3 {
+        margin-top: 1.5rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .preview-content p {
+        margin-bottom: 1rem;
+        line-height: 1.6;
+    }
+    
+    .preview-content pre {
+        background: #2d3748;
+        color: #e2e8f0;
+        padding: 1rem;
+        border-radius: 5px;
+        overflow-x: auto;
+        margin-bottom: 1rem;
+    }
+    
+    .preview-content code {
+        background: #edf2f7;
+        padding: 0.2rem 0.4rem;
+        border-radius: 3px;
+        font-family: 'Courier New', monospace;
+    }
+    
+    .preview-content pre code {
+        background: none;
+        padding: 0;
+    }
+    
+    .preview-content ul, .preview-content ol {
+        margin-left: 2rem;
+        margin-bottom: 1rem;
+    }
+    
+    .preview-content blockquote {
+        border-left: 4px solid #667eea;
+        padding-left: 1rem;
+        margin: 1rem 0;
+        color: #4a5568;
+        font-style: italic;
+    }
+    
+    @media (max-width: 768px) {
+        .editor-wrapper {
+            grid-template-columns: 1fr;
+            height: auto;
+        }
+        
+        .editor-pane {
+            height: 400px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1>Edit File</h1>
+
+<div class="editor-container">
+    <div class="editor-header">
+        <div>
+            <strong>File:</strong> {{ kb_type }}/{{ file_path }}
+        </div>
+        <div class="editor-actions">
+            <span class="save-indicator" id="saveIndicator">
+                ✅ Saved
+            </span>
+            <button onclick="saveFile()" class="btn btn-save" id="saveBtn">💾 Save (Ctrl+S)</button>
+            <a href="{{ url_for('file_preview', kb_type=kb_type, file_path=file_path) }}" class="btn">Cancel</a>
+        </div>
+    </div>
+    
+    <div class="editor-wrapper">
+        <div class="editor-pane">
+            <div class="pane-header">📝 Editor</div>
+            <textarea 
+                id="editor" 
+                class="editor-textarea"
+                placeholder="Enter markdown content..."
+                onkeyup="updatePreview()"
+                onchange="markUnsaved()"
+            >{{ content }}</textarea>
+        </div>
+        
+        <div class="editor-pane">
+            <div class="pane-header">👁️ Live Preview</div>
+            <div id="preview" class="preview-content"></div>
+        </div>
+    </div>
+    
+    <div class="keyboard-shortcuts">
+        <h4>Keyboard Shortcuts:</h4>
+        <span class="shortcut"><kbd>Ctrl</kbd>+<kbd>S</kbd> Save</span>
+        <span class="shortcut"><kbd>Ctrl</kbd>+<kbd>B</kbd> Bold</span>
+        <span class="shortcut"><kbd>Ctrl</kbd>+<kbd>I</kbd> Italic</span>
+        <span class="shortcut"><kbd>Tab</kbd> Indent</span>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script>
+let hasUnsavedChanges = false;
+let originalContent = document.getElementById('editor').value;
+
+// Initialize preview
+updatePreview();
+
+function updatePreview() {
+    const content = document.getElementById('editor').value;
+    const preview = document.getElementById('preview');
+    
+    // Use marked.js for markdown rendering
+    if (typeof marked !== 'undefined') {
+        preview.innerHTML = marked.parse(content);
+    } else {
+        // Fallback to basic rendering
+        preview.innerHTML = content.replace(/\n/g, '<br>');
+    }
+}
+
+function markUnsaved() {
+    const currentContent = document.getElementById('editor').value;
+    hasUnsavedChanges = (currentContent !== originalContent);
+    
+    if (hasUnsavedChanges) {
+        document.getElementById('saveIndicator').classList.remove('show');
+        document.getElementById('saveBtn').textContent = '💾 Save (Ctrl+S) *';
+    } else {
+        document.getElementById('saveBtn').textContent = '💾 Save (Ctrl+S)';
+    }
+}
+
+function saveFile() {
+    const content = document.getElementById('editor').value;
+    const saveBtn = document.getElementById('saveBtn');
+    const originalText = saveBtn.textContent;
+    
+    saveBtn.textContent = 'Saving...';
+    saveBtn.disabled = true;
+    
+    fetch(`/api/file/{{ kb_type }}/{{ file_path }}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            content: content
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            originalContent = content;
+            hasUnsavedChanges = false;
+            
+            // Show save indicator
+            document.getElementById('saveIndicator').classList.add('show');
+            saveBtn.textContent = '💾 Save (Ctrl+S)';
+            
+            // Hide indicator after 3 seconds
+            setTimeout(() => {
+                document.getElementById('saveIndicator').classList.remove('show');
+            }, 3000);
+        } else {
+            alert('Error saving file: ' + data.error);
+            saveBtn.textContent = originalText;
+        }
+        saveBtn.disabled = false;
+    })
+    .catch(error => {
+        alert('Error saving file: ' + error);
+        saveBtn.textContent = originalText;
+        saveBtn.disabled = false;
+    });
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+    // Ctrl+S to save
+    if (e.ctrlKey && e.key === 's') {
+        e.preventDefault();
+        saveFile();
+    }
+    
+    // Handle Tab key in textarea
+    if (e.key === 'Tab' && document.activeElement.id === 'editor') {
+        e.preventDefault();
+        const textarea = document.getElementById('editor');
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        
+        textarea.value = textarea.value.substring(0, start) +
+            '    ' + textarea.value.substring(end);
+        
+        textarea.selectionStart = textarea.selectionEnd = start + 4;
+        updatePreview();
+        markUnsaved();
+    }
+});
+
+// Editor enhancements
+document.getElementById('editor').addEventListener('keydown', function(e) {
+    const textarea = e.target;
+    
+    // Ctrl+B for bold
+    if (e.ctrlKey && e.key === 'b') {
+        e.preventDefault();
+        wrapSelection(textarea, '**', '**');
+    }
+    
+    // Ctrl+I for italic
+    if (e.ctrlKey && e.key === 'i') {
+        e.preventDefault();
+        wrapSelection(textarea, '*', '*');
+    }
+});
+
+function wrapSelection(textarea, before, after) {
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = textarea.value.substring(start, end);
+    
+    const replacement = before + selectedText + after;
+    
+    textarea.value = textarea.value.substring(0, start) +
+        replacement + textarea.value.substring(end);
+    
+    // Set cursor position
+    if (selectedText) {
+        textarea.selectionStart = start;
+        textarea.selectionEnd = start + replacement.length;
+    } else {
+        textarea.selectionStart = textarea.selectionEnd = start + before.length;
+    }
+    
+    textarea.focus();
+    updatePreview();
+    markUnsaved();
+}
+
+// Warn before leaving if there are unsaved changes
+window.addEventListener('beforeunload', function(e) {
+    if (hasUnsavedChanges) {
+        e.preventDefault();
+        e.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
+    }
+});
+
+// Auto-save draft every 30 seconds
+setInterval(() => {
+    if (hasUnsavedChanges) {
+        const content = document.getElementById('editor').value;
+        localStorage.setItem(`draft_{{ kb_type }}_{{ file_path }}`, content);
+    }
+}, 30000);
+
+// Restore draft if available
+window.addEventListener('load', () => {
+    const draft = localStorage.getItem(`draft_{{ kb_type }}_{{ file_path }}`);
+    if (draft && draft !== originalContent) {
+        if (confirm('A draft was found. Do you want to restore it?')) {
+            document.getElementById('editor').value = draft;
+            updatePreview();
+            markUnsaved();
+        } else {
+            localStorage.removeItem(`draft_{{ kb_type }}_{{ file_path }}`);
+        }
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}{{ file_path }} - {{ kb_type }} - Knowledge Base{% endblock %}
+
+{% block extra_css %}
+<style>
+    .preview-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+    }
+    
+    .preview-pane {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 1rem;
+        max-height: 600px;
+        overflow-y: auto;
+    }
+    
+    .preview-pane h4 {
+        margin-bottom: 1rem;
+        color: #4a5568;
+    }
+    
+    .markdown-content h1, .markdown-content h2, .markdown-content h3 {
+        margin-top: 1.5rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .markdown-content p {
+        margin-bottom: 1rem;
+    }
+    
+    .markdown-content pre {
+        background: #2d3748;
+        color: #e2e8f0;
+        padding: 1rem;
+        border-radius: 5px;
+        overflow-x: auto;
+        margin-bottom: 1rem;
+    }
+    
+    .markdown-content code {
+        background: #edf2f7;
+        padding: 0.2rem 0.4rem;
+        border-radius: 3px;
+        font-family: 'Courier New', monospace;
+    }
+    
+    .markdown-content pre code {
+        background: none;
+        padding: 0;
+    }
+    
+    .markdown-content ul, .markdown-content ol {
+        margin-left: 2rem;
+        margin-bottom: 1rem;
+    }
+    
+    .markdown-content blockquote {
+        border-left: 4px solid #667eea;
+        padding-left: 1rem;
+        margin: 1rem 0;
+        color: #4a5568;
+        font-style: italic;
+    }
+    
+    .raw-content {
+        font-family: 'Courier New', monospace;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        background: #f7fafc;
+        padding: 1rem;
+        border-radius: 5px;
+    }
+    
+    @media (max-width: 768px) {
+        .preview-container {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1>File Preview: {{ file_path }}</h1>
+
+<div style="margin-bottom: 1rem;">
+    <a href="{{ url_for('knowledge_files', kb_type=kb_type) }}" class="btn">Back to Files</a>
+    <a href="{{ url_for('file_edit', kb_type=kb_type, file_path=file_path) }}" class="btn">✏️ Edit File</a>
+    <button class="btn btn-danger" onclick="deleteFile()">🗑️ Delete File</button>
+</div>
+
+<div class="preview-container">
+    <div class="preview-pane">
+        <h4>Rendered View</h4>
+        <div class="markdown-content">
+            {{ html_content|safe }}
+        </div>
+    </div>
+    
+    <div class="preview-pane">
+        <h4>Raw Markdown</h4>
+        <div class="raw-content">{{ content }}</div>
+    </div>
+</div>
+
+<script>
+function deleteFile() {
+    if (confirm('Are you sure you want to delete this file?')) {
+        fetch(`/api/file/{{ kb_type }}/{{ file_path }}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('File deleted successfully');
+                window.location.href = "{{ url_for('knowledge_files', kb_type=kb_type) }}";
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(error => alert('Error: ' + error));
+    }
+}
+</script>
+{% endblock %}

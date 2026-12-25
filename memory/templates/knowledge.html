@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+
+{% block title %}Knowledge Bases - Knowledge Base{% endblock %}
+
+{% block extra_css %}
+<style>
+    .kb-card {
+        position: relative;
+        transition: transform 0.2s;
+    }
+    
+    .kb-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+    }
+    
+    .kb-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+    
+    .kb-actions {
+        display: flex;
+        gap: 0.5rem;
+    }
+    
+    .kb-actions button {
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        cursor: pointer;
+        padding: 0.25rem;
+        transition: transform 0.2s;
+    }
+    
+    .kb-actions button:hover {
+        transform: scale(1.2);
+    }
+    
+    .kb-stats {
+        display: flex;
+        gap: 1.5rem;
+        margin-bottom: 1rem;
+        color: #718096;
+        font-size: 0.9rem;
+    }
+    
+    .kb-actions-bar {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+    
+    .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        padding: 1rem;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    
+    .search-box {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .search-box input {
+        width: 300px;
+        margin: 0;
+    }
+    
+    /* Modal styles */
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        animation: fadeIn 0.3s;
+    }
+    
+    .modal.show {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .modal-content {
+        background: white;
+        padding: 2rem;
+        border-radius: 10px;
+        max-width: 500px;
+        width: 90%;
+        animation: slideIn 0.3s;
+    }
+    
+    .modal-content h2 {
+        margin-bottom: 1.5rem;
+        color: #2d3748;
+    }
+    
+    .modal-content label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: #4a5568;
+        font-weight: 500;
+    }
+    
+    .modal-content input,
+    .modal-content textarea,
+    .modal-content select {
+        width: 100%;
+        padding: 0.5rem;
+        border: 1px solid #cbd5e0;
+        border-radius: 5px;
+        margin-bottom: 1rem;
+    }
+    
+    .modal-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: flex-end;
+        margin-top: 1.5rem;
+    }
+    
+    .btn-primary {
+        background: #48bb78 !important;
+    }
+    
+    .btn-primary:hover {
+        background: #38a169 !important;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+    
+    @keyframes slideIn {
+        from {
+            transform: translateY(-50px);
+            opacity: 0;
+        }
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1>Knowledge Bases</h1>
+
+<div class="toolbar">
+    <button onclick="showCreateDialog()" class="btn btn-primary">
+        ➕ Create Knowledge Base
+    </button>
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search knowledge bases..." onkeyup="filterKnowledgeBases()">
+    </div>
+</div>
+
+<div class="card kb-card" data-project="common">
+    <div class="kb-header">
+        <h3>📚 Common Knowledge Base</h3>
+    </div>
+    <p>Always included in searches. Contains general knowledge applicable to all projects.</p>
+    <div class="kb-stats">
+        <span>📄 {{ stats.common_files }} files</span>
+        <span>💾 {{ "%.2f"|format((stats.common_size or 0) / 1024) }} KB</span>
+    </div>
+    <div class="kb-actions-bar">
+        <a href="{{ url_for('knowledge_files', kb_type='common') }}" class="btn">View Files</a>
+        <a href="{{ url_for('file_new', kb_type='common') }}" class="btn">New File</a>
+        <button onclick="refreshIndex('common')" class="btn">Refresh Index</button>
+    </div>
+</div>
+
+<h2>Project Knowledge Bases</h2>
+
+{% if projects %}
+    {% for project in projects %}
+    <div class="card kb-card" data-project="{{ project }}">
+        <div class="kb-header">
+            <h3>📁 {{ project }}</h3>
+            <div class="kb-actions">
+                <button onclick="deleteKB('{{ project }}')" title="Delete">🗑️</button>
+            </div>
+        </div>
+        <div class="kb-stats">
+            <span>📄 {{ stats.projects[project].files }} files</span>
+            <span>💾 {{ "%.2f"|format(stats.projects[project].size / 1024) }} KB</span>
+        </div>
+        <div class="kb-actions-bar">
+            <a href="{{ url_for('knowledge_files', kb_type=project) }}" class="btn">View Files</a>
+            <a href="{{ url_for('file_new', kb_type=project) }}" class="btn">New File</a>
+            <button onclick="refreshIndex('{{ project }}')" class="btn">Refresh Index</button>
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+    <div class="card">
+        <p>No project knowledge bases found. Click "Create Knowledge Base" to add one.</p>
+    </div>
+{% endif %}
+
+<!-- Create Knowledge Base Modal -->
+<div id="createModal" class="modal">
+    <div class="modal-content">
+        <h2>Create New Knowledge Base</h2>
+        <form id="createForm" onsubmit="createKnowledgeBase(event)">
+            <label for="kb_name">Name (lowercase, alphanumeric, _, -):</label>
+            <input type="text" id="kb_name" pattern="^[a-z0-9_-]+$" required 
+                   placeholder="e.g., web_app, mobile_api, data_pipeline">
+            
+            <label for="kb_description">Description:</label>
+            <textarea id="kb_description" rows="3" 
+                      placeholder="Brief description of what this knowledge base contains..."></textarea>
+            
+            <label for="kb_type">Type:</label>
+            <select id="kb_type">
+                <option value="project">Project Knowledge Base</option>
+                <option value="domain">Domain Knowledge</option>
+                <option value="reference">Reference Documentation</option>
+            </select>
+            
+            <div class="modal-actions">
+                <button type="submit" class="btn btn-primary">Create</button>
+                <button type="button" onclick="closeCreateDialog()" class="btn">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function showCreateDialog() {
+    document.getElementById('createModal').classList.add('show');
+    document.getElementById('kb_name').focus();
+}
+
+function closeCreateDialog() {
+    document.getElementById('createModal').classList.remove('show');
+    document.getElementById('createForm').reset();
+}
+
+function createKnowledgeBase(event) {
+    event.preventDefault();
+    
+    const name = document.getElementById('kb_name').value;
+    const description = document.getElementById('kb_description').value;
+    const type = document.getElementById('kb_type').value;
+    
+    // Show loading state
+    const submitBtn = event.target.querySelector('button[type="submit"]');
+    const originalText = submitBtn.textContent;
+    submitBtn.textContent = 'Creating...';
+    submitBtn.disabled = true;
+    
+    fetch('/api/knowledge', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            name: name,
+            description: description,
+            type: type
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Knowledge base created successfully!');
+            closeCreateDialog();
+            location.reload();
+        } else {
+            alert('Error: ' + data.error);
+            submitBtn.textContent = originalText;
+            submitBtn.disabled = false;
+        }
+    })
+    .catch(error => {
+        alert('Error creating knowledge base: ' + error);
+        submitBtn.textContent = originalText;
+        submitBtn.disabled = false;
+    });
+}
+
+function deleteKB(name) {
+    if (!confirm(`Are you sure you want to delete the knowledge base "${name}"?\n\nThis will backup the data to kb_trash before deletion.`)) {
+        return;
+    }
+    
+    fetch(`/api/knowledge/${name}`, {
+        method: 'DELETE'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(`Knowledge base "${name}" deleted successfully.\nBackup saved to: ${data.backup_path}`);
+            location.reload();
+        } else {
+            alert('Error: ' + data.error);
+        }
+    })
+    .catch(error => {
+        alert('Error deleting knowledge base: ' + error);
+    });
+}
+
+function refreshIndex(kb_type) {
+    if (!confirm(`Refresh index for "${kb_type}"?`)) {
+        return;
+    }
+    
+    fetch('/api/index/refresh', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            kb_type: kb_type
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(`Index refreshed for "${kb_type}"`);
+        } else {
+            alert('Error: ' + data.error);
+        }
+    })
+    .catch(error => {
+        alert('Error refreshing index: ' + error);
+    });
+}
+
+function filterKnowledgeBases() {
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    const cards = document.querySelectorAll('.kb-card');
+    
+    cards.forEach(card => {
+        const project = card.dataset.project.toLowerCase();
+        const text = card.textContent.toLowerCase();
+        
+        if (project.includes(searchTerm) || text.includes(searchTerm)) {
+            card.style.display = 'block';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('createModal');
+    if (event.target === modal) {
+        closeCreateDialog();
+    }
+}
+</script>
+{% endblock %}

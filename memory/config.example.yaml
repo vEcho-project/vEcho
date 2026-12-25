@@ -1,0 +1,64 @@
+# System settings
+system:
+  host: "0.0.0.0"
+  mcp_port: 5010
+  web_port: 5001
+  debug: false
+  log_level: "INFO"
+
+# Knowledge base settings
+knowledge_base:
+  base_path: "./kb"
+  common_path: "./kb/common"
+  project_prefix: "./kb/"
+  
+# RAG settings
+rag:
+  enable_llm: true
+  chunk_size: 512
+  chunk_overlap: 50
+  top_k: 5
+  
+  # Vector database
+  vector_store:
+    type: "chromadb"
+    persist_directory: "./chroma_db"
+    collection_prefix: "kb_"
+  
+  # Embedding model
+  embedding:
+    model: "text-embedding-ada-002"
+    api_base: "YOUR_API_BASE_URL"  # e.g., https://api.openai.com/v1
+    api_key: "YOUR_API_KEY"  # Your OpenAI API key
+  
+  # LLM settings (optional)
+  llm:
+    enabled: true
+    model: "gpt-3.5-turbo"
+    api_base: "YOUR_API_BASE_URL"  # e.g., https://api.openai.com/v1
+    api_key: "YOUR_API_KEY"  # Your OpenAI API key
+    temperature: 0.7
+    max_tokens: 2000
+
+# Web authentication
+auth:
+  enabled: true
+  username: "admin"
+  password: "CHANGE_THIS_PASSWORD"  # Change in production
+  secret_key: "YOUR-SECRET-KEY-CHANGE-IN-PRODUCTION"  # Generate a secure random key
+  session_timeout: 3600  # seconds
+
+# MCP service settings
+mcp:
+  server_name: "knowledge-base"
+  server_version: "1.0.0"
+
+# File upload settings
+upload:
+  max_file_size: 10485760  # 10MB
+  allowed_extensions: [".md", ".markdown"]
+  
+# Monitoring
+monitoring:
+  enable_metrics: true
+  metrics_port: 9090

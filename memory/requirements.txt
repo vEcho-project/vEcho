@@ -1,0 +1,30 @@
+# Core dependencies
+llama-index
+llama-index-vector-stores-chroma
+llama-index-embeddings-openai
+llama-index-llms-openai
+chromadb
+openai
+
+# MCP framework
+fastmcp
+
+# Web framework
+Flask
+Flask-Login
+Flask-Session
+Werkzeug
+
+# Utilities
+PyYAML
+python-dotenv
+watchdog
+markdown
+typing-extensions
+
+# Async support
+aiofiles
+
+# Data processing
+pandas
+numpy

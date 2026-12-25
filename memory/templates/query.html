@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Query - Knowledge Base{% endblock %}
+
+{% block content %}
+<h1>Query Knowledge Base</h1>
+
+<div class="card">
+    <form id="queryForm">
+        <div class="form-group">
+            <label for="query">Search Query</label>
+            <textarea id="query" name="query" rows="3" placeholder="Enter your search query..." required></textarea>
+        </div>
+        
+        <div class="form-group">
+            <label for="project">Project (Optional)</label>
+            <select id="project" name="project">
+                <option value="">Common only</option>
+                {% for project in projects %}
+                <option value="{{ project }}">Common + {{ project }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <button type="submit" class="btn">Search</button>
+    </form>
+</div>
+
+<div id="results" class="results" style="display: none;">
+    <h2>Search Results</h2>
+    
+    <div id="combinedAnswer" class="card" style="display: none;">
+        <h3>Answer</h3>
+        <div id="answerContent"></div>
+    </div>
+    
+    <div id="commonResults" style="display: none;">
+        <h3>Common Knowledge Base</h3>
+        <div id="commonResultsList"></div>
+    </div>
+    
+    <div id="projectResults" style="display: none;">
+        <h3 id="projectTitle">Project Knowledge Base</h3>
+        <div id="projectResultsList"></div>
+    </div>
+</div>
+
+<div id="loading" style="display: none; text-align: center; margin: 2rem;">
+    <p>Searching knowledge base...</p>
+</div>
+
+<script>
+document.getElementById('queryForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const query = document.getElementById('query').value;
+    const project = document.getElementById('project').value;
+    
+    // Show loading
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('results').style.display = 'none';
+    
+    try {
+        const response = await fetch('/api/query', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({query, project})
+        });
+        
+        const data = await response.json();
+        
+        // Hide loading
+        document.getElementById('loading').style.display = 'none';
+        
+        // Display results
+        displayResults(data);
+    } catch (error) {
+        document.getElementById('loading').style.display = 'none';
+        alert('Error: ' + error);
+    }
+});
+
+function displayResults(data) {
+    document.getElementById('results').style.display = 'block';
+    
+    // Display combined answer if available
+    if (data.combined_answer) {
+        document.getElementById('combinedAnswer').style.display = 'block';
+        document.getElementById('answerContent').innerHTML = `<p>${data.combined_answer.replace(/\n/g, '<br>')}</p>`;
+    } else {
+        document.getElementById('combinedAnswer').style.display = 'none';
+    }
+    
+    // Display common results
+    if (data.common_results && data.common_results.length > 0) {
+        document.getElementById('commonResults').style.display = 'block';
+        const commonList = document.getElementById('commonResultsList');
+        commonList.innerHTML = '';
+        
+        data.common_results.forEach(result => {
+            const item = document.createElement('div');
+            item.className = 'result-item';
+            item.innerHTML = `
+                <div class="result-source">${result.source}</div>
+                <div class="result-score">Score: ${result.score.toFixed(3)}</div>
+                <div class="result-content">${result.text.substring(0, 300)}...</div>
+            `;
+            commonList.appendChild(item);
+        });
+    } else {
+        document.getElementById('commonResults').style.display = 'none';
+    }
+    
+    // Display project results
+    if (data.project_results && data.project_results.length > 0) {
+        document.getElementById('projectResults').style.display = 'block';
+        document.getElementById('projectTitle').textContent = `${data.project} Knowledge Base`;
+        const projectList = document.getElementById('projectResultsList');
+        projectList.innerHTML = '';
+        
+        data.project_results.forEach(result => {
+            const item = document.createElement('div');
+            item.className = 'result-item';
+            item.innerHTML = `
+                <div class="result-source">${result.source}</div>
+                <div class="result-score">Score: ${result.score.toFixed(3)}</div>
+                <div class="result-content">${result.text.substring(0, 300)}...</div>
+            `;
+            projectList.appendChild(item);
+        });
+    } else {
+        document.getElementById('projectResults').style.display = 'none';
+    }
+    
+    // Show no results message if needed
+    if (!data.common_results?.length && !data.project_results?.length && !data.combined_answer) {
+        document.getElementById('results').innerHTML = '<div class="card"><p>No results found for your query.</p></div>';
+    }
+}
+</script>
+{% endblock %}

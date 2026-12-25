@@ -1,0 +1,9 @@
+[project]
+name = "vecho-judge"
+version = "0.1.0"
+description = "vEcho judge runner"
+requires-python = ">=3.10"
+dependencies = ["openai>=1.0.0"]
+
+[project.scripts]
+vecho-judge = "vecho_judge.app.cli:main"

@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis Outputs Management{% endblock %}
+
+{% block content %}
+<h2>Analysis Results</h2>
+
+<!-- Statistics -->
+<div style="display: flex; gap: 2rem; margin-bottom: 2rem;">
+    <div class="stat">
+        <div class="stat-value">{{ stats.total_files }}</div>
+        <div class="stat-label">Total Results</div>
+    </div>
+    <div class="stat">
+        <div class="stat-value" style="color: #e53e3e;">{{ stats.vuln_true }}</div>
+        <div class="stat-label">Vulnerabilities</div>
+    </div>
+    <div class="stat">
+        <div class="stat-value" style="color: #38a169;">{{ stats.vuln_false }}</div>
+        <div class="stat-label">False Positives</div>
+    </div>
+    <div class="stat">
+        <div class="stat-value" style="color: #d69e2e;">{{ stats.vuln_unknown }}</div>
+        <div class="stat-label">Unknown</div>
+    </div>
+</div>
+
+<!-- Actions -->
+<div style="margin-bottom: 1rem;">
+    <button class="btn btn-danger" onclick="clearAll()">Clear All Results</button>
+</div>
+
+<!-- Results by Project -->
+{% for project, files in outputs.items() %}
+<div class="card">
+    <h3>Project: {{ project }} ({{ files|length }} results)</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Fingerprint</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Size</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for file in files %}
+            <tr>
+                <td>
+                    <a href="#" onclick="previewFile('{{ file.path }}'); return false;" style="color: #667eea;">
+                        {{ file.metadata.fingerprint|default(file.name) }}
+                    </a>
+                </td>
+                <td>
+                    {% if file.metadata.vuln_status == 'yes' %}
+                        <span style="background: #fed7d7; color: #c53030; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.875rem;">✓ Vulnerable</span>
+                    {% elif file.metadata.vuln_status == 'no' %}
+                        <span style="background: #c6f6d5; color: #22543d; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.875rem;">✗ False Positive</span>
+                    {% else %}
+                        <span style="background: #feebc8; color: #7c2d12; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.875rem;">? Unknown</span>
+                    {% endif %}
+                </td>
+                <td>{{ file.date }}</td>
+                <td>{{ (file.size / 1024)|round(2) }} KB</td>
+                <td>
+                    <button class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.875rem;" onclick="previewFile('{{ file.path }}')">Preview</button>
+                    <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.875rem;" onclick="deleteFile('{{ file.path }}')">Delete</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card" style="text-align: center; color: #718096;">
+    No analysis results found.
+</div>
+{% endfor %}
+
+<!-- Preview Modal (simplified like tmp_knowledge) -->
+<div id="previewModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000;">
+    <div style="position: relative; width: 80%; max-width: 800px; margin: 50px auto; background: white; border-radius: 10px; padding: 2rem; max-height: 80vh; overflow-y: auto;">
+        <h3>Analysis Result Preview</h3>
+        <button onclick="closePreview()" style="position: absolute; top: 1rem; right: 1rem; background: none; border: none; font-size: 1.5rem; cursor: pointer;">×</button>
+        <div id="preview-metadata" style="margin: 1rem 0; padding: 1rem; background: #f7fafc; border-radius: 5px;"></div>
+        <div id="preview-content" style="margin: 1rem 0;"></div>
+        <div style="margin-top: 2rem;">
+            <button class="btn" onclick="closePreview()">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+async function previewFile(filepath) {
+    try {
+        const response = await fetch(`/api/analysis-outputs/${encodeURI(filepath)}`);
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            // Display metadata
+            let metaHtml = '<h4>Metadata:</h4>';
+            for (const [key, value] of Object.entries(data.metadata || {})) {
+                if (key !== 'content') {
+                    metaHtml += `<div><strong>${key}:</strong> ${value}</div>`;
+                }
+            }
+            document.getElementById('preview-metadata').innerHTML = metaHtml;
+            
+            // Display content
+            if (data.html) {
+                document.getElementById('preview-content').innerHTML = data.html;
+            } else if (data.content) {
+                document.getElementById('preview-content').innerHTML = `<pre>${escapeHtml(data.content)}</pre>`;
+            } else {
+                document.getElementById('preview-content').innerHTML = '<p>No content available</p>';
+            }
+            
+            // Show modal
+            document.getElementById('previewModal').style.display = 'block';
+        } else {
+            alert('Failed to preview file: ' + (data.error || 'Unknown error'));
+        }
+    } catch (error) {
+        alert('Error previewing file: ' + error.message);
+    }
+}
+
+function closePreview() {
+    document.getElementById('previewModal').style.display = 'none';
+}
+
+async function deleteFile(filepath) {
+    if (!confirm(`Delete this analysis result?`)) return;
+    
+    try {
+        const response = await fetch(`/api/analysis-outputs/${encodeURI(filepath)}`, {
+            method: 'DELETE'
+        });
+        const data = await response.json();
+        
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Failed to delete file: ' + (data.error || 'Unknown error'));
+        }
+    } catch (error) {
+        alert('Error deleting file: ' + error.message);
+    }
+}
+
+async function clearAll() {
+    if (!confirm('Delete all analysis results? This action cannot be undone.')) return;
+    
+    const rows = document.querySelectorAll('tbody tr');
+    let deleted = 0;
+    
+    for (const row of rows) {
+        const filepath = row.querySelector('button[onclick*="deleteFile"]')
+            ?.getAttribute('onclick')
+            ?.match(/'([^']+)'/)?.[1];
+        
+        if (filepath) {
+            try {
+                const response = await fetch(`/api/analysis-outputs/${encodeURI(filepath)}`, {
+                    method: 'DELETE'
+                });
+                if (response.ok) deleted++;
+            } catch (error) {
+                console.error(`Failed to delete ${filepath}:`, error);
+            }
+        }
+    }
+    
+    alert(`Deleted ${deleted} files`);
+    location.reload();
+}
+
+function escapeHtml(text) {
+    if (text == null || text === undefined) {
+        return '';
+    }
+    text = String(text);
+    const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    };
+    return text.replace(/[&<>"']/g, m => map[m]);
+}
+</script>
+{% endblock %}
